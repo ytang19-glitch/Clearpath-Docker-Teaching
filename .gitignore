@@ -1,0 +1,28 @@
+# ROS 2 build directories
+build/
+install/
+log/
+
+clearpath_ws/build/
+clearpath_ws/install/
+clearpath_ws/log/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# VS Code
+.vscode/
+
+# JetBrains IDE
+.idea/
+
+# Temporary files
+*.swp
+*.tmp
+*~
+
+# Docker image archives
+*.tar
+*.tar.gz
