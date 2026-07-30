@@ -1,35 +1,100 @@
-FROM ros:jazzy
+############################################################
+# Base image
+# ----------------------------------------------------------
+# Ubuntu 24.04 + ROS 2 Jazzy Desktop Full
+############################################################
+FROM osrf/ros:jazzy-desktop-full
 
+
+############################################################
+# Prevent interactive apt questions
+############################################################
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install ROS 2, Clearpath, Gazebo, and OpenGL dependencies
+
+############################################################
+# ROS distribution
+############################################################
+ENV ROS_DISTRO=jazzy
+
+
+############################################################
+# Install Linux tools and Clearpath Gazebo simulation
+############################################################
 RUN apt-get update && apt-get install -y \
-    ros-jazzy-ros-gz \
-    ros-jazzy-clearpath-simulator \
-    ros-jazzy-clearpath-viz \
-    ros-jazzy-teleop-twist-keyboard \
-    ros-jazzy-robot-state-publisher \
-    ros-jazzy-joint-state-publisher-gui \
-    ros-jazzy-rviz2 \
-    ros-jazzy-ros2-control \
-    ros-jazzy-ros2-controllers \
-    python3-colcon-common-extensions \
-    mesa-utils \
-    libgl1 \
-    libgl1-mesa-dri \
-    libglx-mesa0 \
-    libegl-mesa0 \
-    libx11-6 \
-    libx11-xcb1 \
-    libxcb-dri3-0 \
+    curl \
     git \
     nano \
+    vim \
+    bash-completion \
+    python3-pip \
+    python3-rosdep \
+    python3-colcon-common-extensions \
+    ros-jazzy-clearpath-gz \
+    ros-jazzy-clearpath-description \
     && rm -rf /var/lib/apt/lists/*
 
+
+############################################################
+# Create Clearpath workspace and configuration directories
+############################################################
+RUN mkdir -p \
+    /clearpath_ws/src \
+    /clearpath_ws/config \
+    /etc/clearpath
+
+
+############################################################
+# Copy the Clearpath robot configuration
+#
+# Host project structure:
+#
+# Clearpath-Docker-Teaching/
+# ├── Dockerfile
+# └── config/
+#     └── robot.yaml
+############################################################
+COPY config/robot.yaml /clearpath_ws/config/robot.yaml
+
+
+############################################################
+# Copy robot.yaml to the standard Clearpath location
+############################################################
+RUN cp /clearpath_ws/config/robot.yaml \
+       /etc/clearpath/robot.yaml
+
+
+############################################################
+# Set workspace as the default directory
+############################################################
 WORKDIR /clearpath_ws
 
-RUN echo "source /opt/ros/jazzy/setup.bash" >> /root/.bashrc
 
+############################################################
+# Automatically source ROS 2
+############################################################
+RUN echo "source /opt/ros/jazzy/setup.bash" \
+    >> /root/.bashrc
+
+
+############################################################
+# Source the workspace automatically if it has been built
+############################################################
+RUN echo 'if [ -f /clearpath_ws/install/setup.bash ]; then' \
+    >> /root/.bashrc && \
+    echo '    source /clearpath_ws/install/setup.bash' \
+    >> /root/.bashrc && \
+    echo 'fi' \
+    >> /root/.bashrc
+
+
+############################################################
+# ROS Docker entrypoint
+############################################################
+ENTRYPOINT ["/ros_entrypoint.sh"]
+
+
+############################################################
+# Default command
+############################################################
 CMD ["bash"]
-
-# The Dockerfile is the blueprint (recipe) for creating a Docker image.
